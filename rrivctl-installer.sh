@@ -3,17 +3,19 @@
     set -e
     os=$(uname -s)
 
+    stop_unsupported()
+    {
+        echo "rrivctl isn't supported on $1, so nothing was installed."
+        echo "supported platforms: macOS and Debian-based Linux (Debian, Ubuntu, ...) on x86_64 or arm64"
+        echo "contact admin for support"
+        exit 1
+    }
+
     case "$os" in
         Linux) os="linux" ;;
         Darwin) os="macos" ;;
-        *) os="Unsupported OS";;
+        *) stop_unsupported "this operating system ($os)" ;;
     esac
-
-    if [[ $os == 'Unsupported OS' ]]; then
-        echo "auto installation not supported with operating system"
-        echo "contact admin for support"
-        exit
-    fi
 
     arch=$(uname -m)
 
@@ -21,12 +23,34 @@
         x86_64) arch="x64" ;;
         aarch64) arch="arm64" ;;
         arm64) arch="arm64";;
-        *) arch="Unsupported Architecture";;
+        *) stop_unsupported "this architecture ($arch)" ;;
     esac
 
-    if [[ $arch == "Unsupported Architecture" ]]; then
-        echo "auto installation not supported with architecture"
-        echo "contact admin for support"
+    # Set for a platform rrivctl installs on but isn't tested on; shown once installed.
+    partial_support=""
+
+    if [[ $os == "linux" ]]; then
+        os_release=/etc/os-release
+        distro=""
+        distro_like=""
+        if [[ -r $os_release ]]; then
+            distro=$(sed -n 's/^ID=//p' $os_release | tr -d "\"'")
+            distro_like=$(sed -n 's/^ID_LIKE=//p' $os_release | tr -d "\"'")
+        fi
+
+        # The binaries are built against glibc, so they can't start on Alpine.
+        if [[ $distro == "alpine" ]]; then
+            stop_unsupported "Alpine Linux"
+        fi
+
+        case " $distro $distro_like " in
+            *" debian "*|*" ubuntu "*) ;;
+            *) partial_support="${distro:-this Linux distribution} isn't Debian-based" ;;
+        esac
+
+        if grep -qsi microsoft /proc/version; then
+            partial_support="WSL doesn't give Linux direct access to USB devices, so connecting to a board needs extra setup (e.g. usbipd)"
+        fi
     fi
 
     INSTALL_DIR="$HOME/.rriv/.rrivctl"
@@ -70,7 +94,7 @@ function rrivctlv2() {
 }
 EOL
 
-        source $shell_rc
+        source $shell_rc || true
     }
     
     rm_prev_alias()
@@ -86,5 +110,11 @@ EOL
     grep -qsF "$line_to_add" $shell_rc || add_lines_to_shrc
 
 
-    echo "success"   
+    echo "success"
+
+    if [[ -n $partial_support ]]; then
+        echo
+        echo "warning: rrivctl is only partly supported on this platform: $partial_support."
+        echo "it's installed, but results might not be stable. rrivctl is tested on macOS and Debian-based Linux."
+    fi
 }

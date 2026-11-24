@@ -2,7 +2,7 @@ import { JwtPayload as DefaultJwtPayload } from "jwt-decode";
 import {
   CreateDataloggerConfigDto,
   CreateSensorConfigDto,
-  OverwriteConfigSnapshotDto,
+  DeactivateSensorConfigDto,
 } from "./api/types.ts";
 import { createFirmwareHistoryEntry } from "./api/device.ts";
 import { SyncDataType } from "./constants.ts";
@@ -19,18 +19,14 @@ export type toSyncConfig = { requestId: string } & (
       data: CreateSensorConfigDto;
     }
   | {
-      type: SyncDataType.ConfigSnapshot;
-      data: OverwriteConfigSnapshotDto;
-    }
-  | {
       type: SyncDataType.FirmwareHistory;
       data: Parameters<typeof createFirmwareHistoryEntry>[0];
     }
+  | {
+      type: SyncDataType.SensorRemoval;
+      data: DeactivateSensorConfigDto;
+    }
 );
-
-export type Source = "command" | "preAction";
-
-export type Resource = "device" | "datalogger" | "sensor";
 
 export type Environment = "dev" | "staging" | "prod" | "local";
 

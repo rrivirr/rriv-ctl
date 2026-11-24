@@ -1,4 +1,8 @@
-import { createSensorConfig, getSensorDrivers } from "../../api/sensor.ts";
+import {
+  createSensorConfig,
+  deactivateSensorConfig,
+  getSensorDrivers,
+} from "../../api/sensor.ts";
 import { DefaultObject } from "../../types.ts";
 import db from "../../db/db.ts";
 import { errorHandler } from "../../util/error-handler.ts";
@@ -71,5 +75,44 @@ export const uploadSensorConfig = async (payload: DefaultObject) => {
       console.log("cloud upload failed");
       await errorHandler({ error });
     }
+  }
+};
+
+/**
+ * A sensor was removed from the board: end its config in the cloud (it stays
+ * in the history). Queued for `rrivctl sync` like other uploads when offline
+ * or when earlier items are still waiting.
+ */
+export const uploadSensorRemoval = async (id: string) => {
+  const { toSync, deviceContext, email, env } = getActiveUser();
+  if (!deviceContext?.deviceId || !deviceContext?.contextId) return;
+
+  const data = {
+    name: id,
+    deviceId: deviceContext.deviceId,
+    contextId: deviceContext.contextId,
+    deactivatedAt: new Date().toISOString(),
+  };
+  const queued = {
+    requestId: randomUUID(),
+    type: SyncDataType.SensorRemoval as const,
+    data,
+  };
+
+  if (toSync?.length) {
+    db.update((all) => {
+      all[email][env].toSync = [...toSync, queued];
+    });
+    return;
+  }
+  try {
+    await deactivateSensorConfig(data);
+    console.log(`sensor ${id} removed in the cloud`);
+  } catch (error) {
+    db.update((all) => {
+      all[email][env].toSync = [...(all[email][env].toSync ?? []), queued];
+    });
+    console.log("cloud upload failed");
+    await errorHandler({ error });
   }
 };
