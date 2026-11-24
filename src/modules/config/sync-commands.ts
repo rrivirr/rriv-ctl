@@ -1,7 +1,9 @@
-import { overwriteConfigSnapshot } from "../../api/config-snapshot.ts";
 import { createDataloggerConfig } from "../../api/datalogger.ts";
 import { createFirmwareHistoryEntry } from "../../api/device.ts";
-import { createSensorConfig } from "../../api/sensor.ts";
+import {
+  createSensorConfig,
+  deactivateSensorConfig,
+} from "../../api/sensor.ts";
 import { SyncDataType } from "../../constants.ts";
 import db from "../../db/db.ts";
 import { errorHandler } from "../../util/error-handler.ts";
@@ -19,14 +21,18 @@ export const syncCommands = async () => {
     for (const { requestId, data, type } of toSync) {
       // skip entries without a device/context (e.g. collected offline)
       if (data.contextId && data.deviceId) {
-        if (type === SyncDataType.ConfigSnapshot) {
-          await overwriteConfigSnapshot({ ...data });
-        } else if (type === SyncDataType.DataloggerConfig) {
+        if (type === SyncDataType.DataloggerConfig) {
           await createDataloggerConfig({ ...data });
         } else if (type === SyncDataType.SensorConfig) {
           await createSensorConfig({ ...data });
         } else if (type === SyncDataType.FirmwareHistory) {
           await createFirmwareHistoryEntry({ ...data });
+        } else if (type === SyncDataType.SensorRemoval) {
+          await deactivateSensorConfig({ ...data });
+        } else {
+          console.log(
+            `skipping a queued "${String(type)}" item: rrivctl no longer syncs these`,
+          );
         }
       }
       db.update((data) => {

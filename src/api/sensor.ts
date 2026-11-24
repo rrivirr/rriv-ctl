@@ -1,4 +1,8 @@
-import { CreateSensorConfigDto, Driver } from "./types.ts";
+import {
+  CreateSensorConfigDto,
+  DeactivateSensorConfigDto,
+  Driver,
+} from "./types.ts";
 import { rrivApiAxios } from "./axios.ts";
 
 export const getSensorDrivers = async (): Promise<Driver[]> => {
@@ -11,4 +15,10 @@ export const createSensorConfig = async (
   body: CreateSensorConfigDto,
 ): Promise<void> => {
   await rrivApiAxios.post(`/sensor/config`, body);
+};
+
+export const deactivateSensorConfig = async (
+  body: DeactivateSensorConfigDto,
+): Promise<void> => {
+  await rrivApiAxios.post(`/sensor/config/deactivate`, body);
 };

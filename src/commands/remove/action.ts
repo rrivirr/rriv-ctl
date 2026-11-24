@@ -1,4 +1,5 @@
 import { sendCommands } from "../../infra/send-commands.ts";
+import { uploadSensorRemoval } from "../../modules/config/sensor-config.service.ts";
 import { oraPromise } from "../../util/ora-promise.ts";
 
 export const removeAction = async (
@@ -23,6 +24,9 @@ export const removeAction = async (
           ),
         ),
       );
+      for (const s of sensors.sensors) {
+        await oraPromise(() => uploadSensorRemoval(String(s.id)));
+      }
     }
     return;
   }
@@ -35,4 +39,7 @@ export const removeAction = async (
   payload.set("id", id);
   const payloadString = JSON.stringify(Object.fromEntries(payload));
   await oraPromise(() => sendCommands([payloadString]));
+  if (object === "sensor") {
+    await oraPromise(() => uploadSensorRemoval(String(id).toLowerCase()));
+  }
 };

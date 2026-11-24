@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   createSensorConfig: vi.fn(),
+  deactivateSensorConfig: vi.fn(),
   getSensorDrivers: vi.fn(),
   createDataloggerConfig: vi.fn(),
   getDataloggerDrivers: vi.fn(),
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../../src/api/sensor.ts", () => ({
   createSensorConfig: mocks.createSensorConfig,
+  deactivateSensorConfig: mocks.deactivateSensorConfig,
   getSensorDrivers: mocks.getSensorDrivers,
 }));
 vi.mock("../../../src/api/datalogger.ts", () => ({
@@ -20,7 +22,10 @@ vi.mock("../../../src/util/error-handler.ts", () => ({
   errorHandler: mocks.errorHandler,
 }));
 
-import { uploadSensorConfig } from "../../../src/modules/config/sensor-config.service.ts";
+import {
+  uploadSensorConfig,
+  uploadSensorRemoval,
+} from "../../../src/modules/config/sensor-config.service.ts";
 import { uploadDataloggerConfig } from "../../../src/modules/config/datalogger-config.service.ts";
 import { getActiveUser } from "../../../src/util/get-logged-in-user.ts";
 import { seedUser } from "../../helpers/db.ts";
@@ -119,5 +124,56 @@ describe("uploadDataloggerConfig", () => {
     expect(mocks.createDataloggerConfig).toHaveBeenCalledWith(
       expect.objectContaining({ dataloggerDriverId: "dl-default" }),
     );
+  });
+});
+
+describe("uploadSensorRemoval", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  it("ends the sensor's cloud config straight away", async () => {
+    seedUser({ deviceContext, toSync: [] });
+
+    await uploadSensorRemoval("ph01");
+
+    expect(mocks.deactivateSensorConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "ph01", deviceId: "d1", contextId: "c1" }),
+    );
+    expect(getActiveUser().toSync).toHaveLength(0);
+  });
+
+  it("queues behind items already waiting", async () => {
+    seedUser({
+      deviceContext,
+      toSync: [{ requestId: "0", type: "SensorConfig", data: {} } as never],
+    });
+
+    await uploadSensorRemoval("ph01");
+
+    expect(mocks.deactivateSensorConfig).not.toHaveBeenCalled();
+    const queued = getActiveUser().toSync;
+    expect(queued).toHaveLength(2);
+    expect(queued[1]).toMatchObject({ type: "SensorRemoval", data: { name: "ph01" } });
+  });
+
+  it("queues and reports when the upload fails", async () => {
+    seedUser({ deviceContext, toSync: [] });
+    mocks.deactivateSensorConfig.mockRejectedValue(new Error("boom"));
+
+    await uploadSensorRemoval("ph01");
+
+    expect(mocks.errorHandler).toHaveBeenCalledTimes(1);
+    expect(getActiveUser().toSync).toMatchObject([{ type: "SensorRemoval" }]);
+  });
+
+  it("does nothing for a board that isn't placed in a context", async () => {
+    seedUser({ toSync: [] });
+
+    await uploadSensorRemoval("ph01");
+
+    expect(mocks.deactivateSensorConfig).not.toHaveBeenCalled();
+    expect(getActiveUser().toSync).toHaveLength(0);
   });
 });

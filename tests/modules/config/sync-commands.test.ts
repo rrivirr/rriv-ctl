@@ -1,20 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  overwriteConfigSnapshot: vi.fn(),
   createDataloggerConfig: vi.fn(),
   createSensorConfig: vi.fn(),
+  deactivateSensorConfig: vi.fn(),
   createFirmwareHistoryEntry: vi.fn(),
 }));
 
-vi.mock("../../../src/api/config-snapshot.ts", () => ({
-  overwriteConfigSnapshot: mocks.overwriteConfigSnapshot,
-}));
 vi.mock("../../../src/api/datalogger.ts", () => ({
   createDataloggerConfig: mocks.createDataloggerConfig,
 }));
 vi.mock("../../../src/api/sensor.ts", () => ({
   createSensorConfig: mocks.createSensorConfig,
+  deactivateSensorConfig: mocks.deactivateSensorConfig,
 }));
 vi.mock("../../../src/api/device.ts", () => ({
   createFirmwareHistoryEntry: mocks.createFirmwareHistoryEntry,
@@ -42,8 +40,10 @@ describe("syncCommands", () => {
       toSync: [
         item(SyncDataType.SensorConfig, { deviceId: "d1", contextId: "c1" }, "1"),
         item(SyncDataType.DataloggerConfig, { deviceId: "d1", contextId: "c1" }, "2"),
-        item(SyncDataType.ConfigSnapshot, { deviceId: "d1", contextId: "c1" }, "3"),
+        // Queued by the removed `rrivctl apply`: skipped, not sent.
+        item("ConfigSnapshot" as SyncDataType, { deviceId: "d1", contextId: "c1" }, "3"),
         item(SyncDataType.FirmwareHistory, { deviceId: "d1", contextId: "c1" }, "4"),
+        item(SyncDataType.SensorRemoval, { name: "ph01", deviceId: "d1", contextId: "c1" }, "5"),
       ],
     });
 
@@ -51,8 +51,10 @@ describe("syncCommands", () => {
 
     expect(mocks.createSensorConfig).toHaveBeenCalledTimes(1);
     expect(mocks.createDataloggerConfig).toHaveBeenCalledTimes(1);
-    expect(mocks.overwriteConfigSnapshot).toHaveBeenCalledTimes(1);
     expect(mocks.createFirmwareHistoryEntry).toHaveBeenCalledTimes(1);
+    expect(mocks.deactivateSensorConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "ph01" }),
+    );
     expect(getActiveUser().toSync).toHaveLength(0);
   });
 

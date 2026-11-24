@@ -14,6 +14,6 @@ export type UpdateChannel = (typeof UPDATE_CHANNEL)[number];
 export enum SyncDataType {
   DataloggerConfig = "DataloggerConfig",
   SensorConfig = "SensorConfig",
-  ConfigSnapshot = "ConfigSnapshot",
   FirmwareHistory = "FirmwareHistory",
+  SensorRemoval = "SensorRemoval",
 }

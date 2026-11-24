@@ -25,7 +25,6 @@ import {
   createDataloggerConfig,
   getDataloggerDrivers,
 } from "../../src/api/datalogger.ts";
-import { overwriteConfigSnapshot } from "../../src/api/config-snapshot.ts";
 import { createDeviceContext } from "../../src/api/device-context.ts";
 
 describe("api wrappers", () => {
@@ -107,21 +106,7 @@ describe("api wrappers", () => {
     );
   });
 
-  it("config snapshot + device context endpoints", async () => {
-    await overwriteConfigSnapshot({
-      dataloggerConfigId: "dl",
-      sensorConfigIds: ["s1"],
-      deviceId: "d1",
-      contextId: "c1",
-      createdAt: "2026-01-01",
-    } as never);
-    expect(axiosMock.put).toHaveBeenCalledWith("/configSnapshot/active", {
-      dataloggerConfigId: "dl",
-      sensorConfigIds: ["s1"],
-      deviceId: "d1",
-      contextId: "c1",
-      createdAt: "2026-01-01",
-    });
+  it("device context endpoints", async () => {
 
     await createDeviceContext({
       deviceId: "d1",
