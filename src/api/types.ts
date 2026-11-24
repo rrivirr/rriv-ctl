@@ -1,7 +1,3 @@
-export interface IdRequest {
-  id: string;
-}
-
 export interface ContextNameRequest {
   contextName: string;
 }
