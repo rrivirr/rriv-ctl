@@ -1,6 +1,57 @@
 #!/usr/bin/env bash
 {
     set -e
+    platform_warning="Note: rrivctl may not be completely supported on this platform. See https://rriv.org/unsupported"
+
+    warn_platform_support() {
+        if [[ -t 2 ]]; then
+            printf '\033[33m%s\033[0m\n' "$platform_warning" >&2
+        else
+            printf '%s\n' "$platform_warning" >&2
+        fi
+    }
+
+    is_debian_based_linux() {
+        local os_release_file="${RRIVCTL_OS_RELEASE_FILE:-/etc/os-release}"
+        if [[ ! -r "$os_release_file" ]]; then
+            return 1
+        fi
+
+        local id=""
+        local id_like=""
+        local key=""
+        local value=""
+        while IFS='=' read -r key value || [[ -n "$key" ]]; do
+            case "$key" in
+                ID|ID_LIKE)
+                    value="${value%\"}"
+                    value="${value#\"}"
+                    value="${value%\'}"
+                    value="${value#\'}"
+                    value="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')"
+                    if [[ "$key" == "ID" ]]; then
+                        id="$value"
+                    else
+                        id_like="$value"
+                    fi
+                    ;;
+            esac
+        done < "$os_release_file"
+
+        if [[ "$id" == "debian" ]]; then
+            return 0
+        fi
+
+        local token
+        for token in $id_like; do
+            if [[ "$token" == "debian" ]]; then
+                return 0
+            fi
+        done
+
+        return 1
+    }
+
     os=$(uname -s)
 
     case "$os" in
@@ -11,8 +62,12 @@
 
     if [[ $os == 'Unsupported OS' ]]; then
         echo "auto installation not supported with operating system"
-        echo "contact admin for support"
-        exit
+        warn_platform_support
+        exit 1
+    fi
+
+    if [[ $os == 'linux' ]] && ! is_debian_based_linux; then
+        warn_platform_support
     fi
 
     arch=$(uname -m)

@@ -12,6 +12,7 @@ import db from "./db/db.ts";
 import { logAsDebug } from "./util/debug-logger.ts";
 import * as Sentry from "@sentry/node";
 import { getLoggedInUser } from "./util/get-logged-in-user.ts";
+import { printPlatformSupportWarning } from "./util/platform-support.ts";
 
 const user = getLoggedInUser();
 
@@ -52,6 +53,7 @@ const setupAutoComplete = () => {
 };
 
 if (!process.argv.includes("--completion")) {
+  printPlatformSupportWarning();
   cli
     .parseAsync()
     .then(setupAutoComplete)
