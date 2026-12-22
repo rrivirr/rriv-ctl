@@ -1,3 +1,11 @@
+## [2.18.1](https://github.com/rrivirr/rriv-ctl/compare/v2.18.0...v2.18.1) (2026-12-22)
+
+### Bug Fixes
+
+* [#254](https://github.com/rrivirr/rriv-ctl/issues/254) ([494ecd0](https://github.com/rrivirr/rriv-ctl/commit/494ecd03385cbc1425e18c3b6eeec4c4694da141))
+* [#255](https://github.com/rrivirr/rriv-ctl/issues/255) ([7b6dc92](https://github.com/rrivirr/rriv-ctl/commit/7b6dc92a080e7e73d19e5e951766013aaf3341f5))
+* 256 ([cabf4cc](https://github.com/rrivirr/rriv-ctl/commit/cabf4cc247100b29e9049b193aa0a1df50a89cf8))
+
 # [2.18.0](https://github.com/rrivirr/rriv-ctl/compare/v2.17.13...v2.18.0) (2026-09-25)
 
 
