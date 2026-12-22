@@ -25,7 +25,7 @@ export const makeLibraryCommand = (cli: Command) => {
     .command("save")
     .addArgument(objectArgument)
     .argument("name", "library name")
-    .argument("[datetime]", "<YYYY:MM:DD>T[HH:MM]")
+    .argument("[datetime]", "<YYYY-MM-DD>T[HH:MM] or <YYYY:MM:DD>T[HH:MM]")
     .addOption(sensorIdOption)
     .option(
       "-d, --device-identifier <deviceIdentifier>",

@@ -12,32 +12,49 @@ const validateSensorId = (object: string, sensorId?: string) => {
   }
 };
 
-export const refactorDatetime = (datetime: string) => {
-  let date, time;
-  if (datetime) {
-    [date, time] = datetime.split("T");
-    if (!date) {
-      throw new Error("invalid datetime received");
-    }
-  } else {
+const INVALID_DATETIME_MESSAGE =
+  "invalid datetime: expected YYYY-MM-DDTHH:MM or YYYY:MM:DDTHH:MM";
+
+export const refactorDatetime = (datetime?: string) => {
+  if (!datetime) {
     const now = new Date();
-    date = `${now.getFullYear()}:${now.getMonth() + 1}:${now.getDate()}`;
+    return new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      0,
+      0,
+      0,
+      0,
+    ).toISOString();
   }
 
-  let hour = 0,
-    minute = 0;
-
-  const [year, month, day] = date.split(":");
-  if (time) {
-    const hourMinute = time.split(":");
-    hour = +hourMinute[0];
-    minute = +hourMinute[1];
+  const match = datetime
+    .trim()
+    .match(/^(\d{4})[-:](\d{1,2})[-:](\d{1,2})(?:T(\d{1,2}):(\d{1,2}))?$/);
+  if (!match) {
+    throw new Error(INVALID_DATETIME_MESSAGE);
   }
 
-  const dateSpecified = new Date(
-    new Date(new Date().setFullYear(+year, +month - 1, +day)).setHours(hour),
-  ).setMinutes(minute);
-  return new Date(dateSpecified).toISOString();
+  const [, yearValue, monthValue, dayValue, hourValue, minuteValue] = match;
+  const year = Number(yearValue);
+  const month = Number(monthValue);
+  const day = Number(dayValue);
+  const hour = hourValue === undefined ? 0 : Number(hourValue);
+  const minute = minuteValue === undefined ? 0 : Number(minuteValue);
+  const date = new Date(year, month - 1, day, hour, minute, 0, 0);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day ||
+    date.getHours() !== hour ||
+    date.getMinutes() !== minute
+  ) {
+    throw new Error(INVALID_DATETIME_MESSAGE);
+  }
+
+  return date.toISOString();
 };
 
 export const getAction = async (

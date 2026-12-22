@@ -101,10 +101,16 @@ export const getLibraryConfigSnapshotById = async (body: {
   return response.data;
 };
 
+export interface ConfigSnapshotLibraryConfig {
+  datalogger: object;
+  dataloggerDriverId: string;
+  sensors: object[];
+}
+
 export const createNewConfigSnapshotLibrary = async (body: {
   name: string;
   description?: string;
-  configSnapshot: { datalogger: object; sensors: object[] };
+  configSnapshot: ConfigSnapshotLibraryConfig;
 }): Promise<void> => {
   const { name, description, configSnapshot } = body;
   await rrivApiAxios.post(`/configSnapshot/libraryConfig`, {
@@ -117,7 +123,7 @@ export const createNewConfigSnapshotLibrary = async (body: {
 export const createNewConfigSnapshotLibraryVersion = async (body: {
   description?: string;
   libraryConfigSnapshotId: string;
-  configSnapshot: { datalogger: object; sensors: object[] };
+  configSnapshot: ConfigSnapshotLibraryConfig;
 }): Promise<void> => {
   const { description, configSnapshot, libraryConfigSnapshotId } = body;
   await rrivApiAxios.post(

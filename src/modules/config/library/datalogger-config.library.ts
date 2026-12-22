@@ -1,5 +1,6 @@
 import Table from "cli-table3";
 import {
+  getDataloggerDrivers,
   getDataloggerLibraryConfig,
   getDataloggerLibraryConfigById,
   publishNewDataloggerLibraryConfig,
@@ -73,6 +74,11 @@ export const saveDataloggerConfig = async (body: SaveConfigToLibraryDto) => {
     throw new Error("no config found");
   }
 
+  const [dataloggerDriver] = await getDataloggerDrivers();
+  if (!dataloggerDriver) {
+    throw new Error("no datalogger drivers found; contact admin");
+  }
+
   const existingDataloggerLibraryConfigs = await getDataloggerLibraryConfig({
     name,
   });
@@ -86,12 +92,14 @@ export const saveDataloggerConfig = async (body: SaveConfigToLibraryDto) => {
       description: note,
       config,
       dataloggerLibraryId: existingDataloggerLibraryConfig.id,
+      dataloggerDriverId: dataloggerDriver.id,
     });
   } else {
     await publishNewDataloggerLibraryConfig({
       name,
       config,
       description: note,
+      dataloggerDriverId: dataloggerDriver.id,
     });
   }
 
