@@ -2,6 +2,11 @@ import * as fs from "fs";
 import { DefaultObject } from "../../types.ts";
 import { writeConfigToDevice } from "../../infra/write-config-to-device.ts";
 import { uploadConfig } from "../../modules/config/config.service.ts";
+import {
+  applyDeviceConfig,
+  splitDeviceConfig,
+  uploadDeviceConfig,
+} from "../../modules/config/device-config.service.ts";
 import { logAsDebug } from "../../util/debug-logger.ts";
 import { getActiveUser } from "../../util/get-logged-in-user.ts";
 import { oraPromise } from "../../util/ora-promise.ts";
@@ -13,6 +18,30 @@ export const setAction = async (
   propertyValueArg: string,
   options: any,
 ) => {
+  if (object === "device") {
+    const file = options.file;
+    if (!file) {
+      throw new Error("set device requires a file (-f <file>)");
+    }
+
+    const fileBuffer = fs.readFileSync(file);
+    const rawFileContents = fileBuffer.toString();
+    logAsDebug("rawFileContents", rawFileContents);
+    const fileObject = JSON.parse(rawFileContents.toString());
+    const splitConfig = splitDeviceConfig(fileObject);
+
+    const appliedConfig = await oraPromise(() =>
+      applyDeviceConfig(splitConfig),
+    );
+    console.log("config applied to device successfully");
+
+    const user = getActiveUser();
+    if (user.device.id && user.device.id !== "guest") {
+      await oraPromise(() => uploadDeviceConfig(appliedConfig));
+    }
+    return;
+  }
+
   const payload: DefaultObject = { object };
 
   let sensorId;
