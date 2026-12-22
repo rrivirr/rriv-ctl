@@ -7,10 +7,13 @@ import { logAsDebug } from "../util/debug-logger.ts";
 import cli from "../cli.ts";
 import { errorHandler } from "../util/error-handler.ts";
 
+const DEFAULT_COMMAND_TIMEOUT_MS = 5000;
+
 export const sendCommands = async (
   commands: string[],
   echoResponse = true,
   customPath?: string,
+  timeoutMs = DEFAULT_COMMAND_TIMEOUT_MS,
 ) => {
   const serialPortPath = getSerialPathFromCache();
   const results = [];
@@ -21,6 +24,7 @@ export const sendCommands = async (
       command + "\n",
       echoResponse,
       customPath || serialPortPath,
+      timeoutMs,
     );
     if (result.error) {
       const errorMessage = result.error;
@@ -50,6 +54,7 @@ export const sendSingleCommand = (
   command: string,
   echoResponse: boolean,
   serialPortPath: string,
+  timeoutMs = DEFAULT_COMMAND_TIMEOUT_MS,
 ) => {
   const serialPort = connectSerial(serialPortPath);
 
@@ -64,7 +69,7 @@ export const sendSingleCommand = (
         logAsDebug("no data received from the device");
         reject("Timed out talking to the datalogger. Ensure it is plugged in.");
       },
-      5000,
+      timeoutMs,
     );
 
     const parser = new ReadlineParser({
@@ -83,7 +88,7 @@ export const sendSingleCommand = (
         timeout = setTimeout(function () {
           serialPort.close();
           reject("Timeout following action/empty response");
-        }, 5000);
+        }, timeoutMs);
         return;
       } else {
         try {
@@ -125,7 +130,7 @@ export const sendSingleCommand = (
           timeout = setTimeout(function () {
             serialPort.close();
             reject("Timeout following invalid response");
-          }, 5000);
+          }, timeoutMs);
         }
       }
     });
