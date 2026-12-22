@@ -58,12 +58,14 @@ export const publishNewDataloggerLibraryConfig = async (body: {
   name: string;
   description?: string;
   config: object;
+  dataloggerDriverId: string;
 }): Promise<void> => {
-  const { name, description, config } = body;
+  const { name, description, config, dataloggerDriverId } = body;
   await rrivApiAxios.post(`/datalogger/libraryConfig`, {
     name,
     description,
     config,
+    dataloggerDriverId,
   });
 };
 
@@ -71,13 +73,16 @@ export const publishNewDataloggerLibraryConfigVersion = async (body: {
   description?: string;
   dataloggerLibraryId: string;
   config: object;
+  dataloggerDriverId: string;
 }): Promise<void> => {
-  const { description, config, dataloggerLibraryId } = body;
+  const { description, config, dataloggerLibraryId, dataloggerDriverId } =
+    body;
   await rrivApiAxios.post(
     `/datalogger/libraryConfig/${dataloggerLibraryId}/version`,
     {
       description,
       config,
+      dataloggerDriverId,
     },
   );
 };

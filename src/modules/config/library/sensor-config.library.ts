@@ -1,5 +1,6 @@
 import Table from "cli-table3";
 import {
+  getSensorDrivers,
   getSensorLibraryConfig,
   getSensorLibraryConfigById,
   publishNewSensorLibraryConfig,
@@ -82,6 +83,11 @@ export const saveSensorConfig = async (body: SaveConfigToLibraryDto) => {
     throw new Error("no config found");
   }
 
+  const [sensorDriver] = await getSensorDrivers();
+  if (!sensorDriver) {
+    throw new Error("no sensor drivers found; contact admin");
+  }
+
   const existingSensorLibraryConfigs = await getSensorLibraryConfig({
     name,
   });
@@ -98,6 +104,7 @@ export const saveSensorConfig = async (body: SaveConfigToLibraryDto) => {
       sensorLibraryId: existingSensorLibraryConfig.id,
       description: note,
       sensorName: sensorIdToUse,
+      sensorDriverId: sensorDriver.id,
     });
   } else {
     await publishNewSensorLibraryConfig({
@@ -105,6 +112,7 @@ export const saveSensorConfig = async (body: SaveConfigToLibraryDto) => {
       description: note,
       config,
       sensorName: sensorIdToUse,
+      sensorDriverId: sensorDriver.id,
     });
   }
 

@@ -21,6 +21,8 @@ import {
 import { getConfigHistoryAtTime } from "../config-history.service.ts";
 import { sendCommands } from "../../../infra/send-commands.ts";
 import { DefaultObject } from "../../../types.ts";
+import { getDataloggerDrivers } from "../../../api/datalogger.ts";
+import { getSensorDrivers } from "../../../api/sensor.ts";
 
 export const saveDeviceConfig = async (body: SaveConfigToLibraryDto) => {
   const {
@@ -34,11 +36,13 @@ export const saveDeviceConfig = async (body: SaveConfigToLibraryDto) => {
   const {
     device: { serialNumber },
   } = getActiveUser();
-  let config;
+  let config:
+    | { datalogger: DefaultObject; sensors: DefaultObject[] }
+    | undefined;
   const deviceIdentifier = specifiedDeviceIdentifier || serialNumber;
 
   if (fileConfig) {
-    const configSensors = [];
+    const configSensors: DefaultObject[] = [];
     for (const sensor of fileConfig.sensors) {
       const { id, ...sensorConfig } = sensor;
 
@@ -67,7 +71,7 @@ export const saveDeviceConfig = async (body: SaveConfigToLibraryDto) => {
         throw new Error("no snapshot found at specified timestamp");
       }
 
-      const configSensors = [];
+      const configSensors: DefaultObject[] = [];
       for (const sensor of history.snapshotToLog?.sensors || []) {
         const { id, ...sensorConfig } = sensor;
         configSensors.push({ name: id, ...sensorConfig });
@@ -112,6 +116,30 @@ export const saveDeviceConfig = async (body: SaveConfigToLibraryDto) => {
   if (!config) {
     throw new Error("no config found");
   }
+
+  const [dataloggerDriver] = await getDataloggerDrivers();
+  if (!dataloggerDriver) {
+    throw new Error("no datalogger drivers found; contact admin");
+  }
+
+  let sensorDriverId: string | undefined;
+  if (config.sensors.length) {
+    const [sensorDriver] = await getSensorDrivers();
+    if (!sensorDriver) {
+      throw new Error("no sensor drivers found; contact admin");
+    }
+    sensorDriverId = sensorDriver.id;
+  }
+
+  const configSnapshot = {
+    datalogger: config.datalogger,
+    dataloggerDriverId: dataloggerDriver.id,
+    sensors: config.sensors.map((sensor) => ({
+      ...sensor,
+      sensorDriverId,
+    })),
+  };
+
   const existingConfigSnapshotLibraries = await getLibraryConfigSnapshots({
     name,
   });
@@ -123,7 +151,7 @@ export const saveDeviceConfig = async (body: SaveConfigToLibraryDto) => {
     }
     await createNewConfigSnapshotLibraryVersion({
       libraryConfigSnapshotId: existingConfigSnapshotLibrary.id,
-      configSnapshot: config,
+      configSnapshot,
       description: note,
     });
   } else {
@@ -133,7 +161,7 @@ export const saveDeviceConfig = async (body: SaveConfigToLibraryDto) => {
     await createNewConfigSnapshotLibrary({
       name,
       description: note,
-      configSnapshot: config,
+      configSnapshot,
     });
   }
 

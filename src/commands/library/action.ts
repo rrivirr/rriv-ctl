@@ -61,18 +61,18 @@ export const saveAction = async (
   options: any,
 ) => {
   const { fileName, sensorId, update, deviceIdentifier, note } = options;
-  if (deviceIdentifier && !datetime) {
-    throw new Error("datetime is required with deviceIdentifier");
-  }
   let fileConfig;
   if (fileName) {
     const fileBuffer = fs.readFileSync(fileName);
     fileConfig = JSON.parse(fileBuffer.toString());
   }
+  if (!fileName && deviceIdentifier && !datetime) {
+    throw new Error("datetime is required with deviceIdentifier");
+  }
   const payload = {
     name,
-    datetime: datetime && refactorDatetime(datetime),
-    deviceIdentifier,
+    datetime: !fileName && datetime ? refactorDatetime(datetime) : undefined,
+    deviceIdentifier: fileName ? undefined : deviceIdentifier,
     sensorId,
     note,
     fileConfig,

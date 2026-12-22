@@ -59,13 +59,15 @@ export const publishNewSensorLibraryConfig = async (body: {
   description?: string;
   config: object;
   sensorName: string;
+  sensorDriverId: string;
 }): Promise<void> => {
-  const { name, description, config, sensorName } = body;
+  const { name, description, config, sensorName, sensorDriverId } = body;
   await rrivApiAxios.post(`/sensor/libraryConfig`, {
     name,
     description,
     config,
     sensorName,
+    sensorDriverId,
   });
 };
 
@@ -74,12 +76,15 @@ export const publishNewSensorLibraryConfigVersion = async (body: {
   sensorLibraryId: string;
   config: object;
   sensorName: string;
+  sensorDriverId: string;
 }): Promise<void> => {
-  const { description, config, sensorLibraryId, sensorName } = body;
+  const { description, config, sensorLibraryId, sensorName, sensorDriverId } =
+    body;
   await rrivApiAxios.post(`/sensor/libraryConfig/${sensorLibraryId}/version`, {
     description,
     sensorName,
     config,
+    sensorDriverId,
   });
 };
 
